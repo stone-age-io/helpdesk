@@ -37,6 +37,14 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+### Changed
+
+- **The outbound stream is not for a history service** (ADR 0010 in
+  platform-docs). `HELPDESK_NOTIFICATIONS` carries ticket titles, comment
+  bodies and people's names and email addresses, which a notification needs
+  and a history store must not keep. [Wire Protocol](docs/protocol.md#stream)
+  says so. Nothing in the helpdesk changes.
+
 ## [0.3.0] — 2026-11-22
 
 The platform keeps the helpdesk's NATS creds file current (ADR 0009 in
