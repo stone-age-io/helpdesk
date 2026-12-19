@@ -37,6 +37,8 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-19
+
 **Breaking:** `nats.org_code` is required when NATS is on, and the contract's
 Thing Type is renamed. Both follow ADR 0011 in platform-docs.
 
@@ -55,6 +57,8 @@ Thing Type is renamed. Both follow ADR 0011 in platform-docs.
 
 ### Changed
 
+- **Built on kit v0.3.0** (from v0.2.0). Nothing changes in behaviour or
+  config.
 - **The contract's Thing Type is `helpdesk-server`**, with the platform's
   default prefix, instead of `helpdesk` with `app.helpdesk.{thing}`: the
   `helpdesk.` root belongs to the tickets. A Thing's type can't change, so an
@@ -64,7 +68,6 @@ Thing Type is renamed. Both follow ADR 0011 in platform-docs.
 - **Clients in the operator organization publish `helpdesk.cmd.tickets.>`
   only.** `contract/README.md` says why: there, a role with `helpdesk.*.cmd.>`
   can file a ticket as any managed organization.
-
 - **The outbound stream is not for a history service** (ADR 0010 in
   platform-docs). `HELPDESK_NOTIFICATIONS` carries ticket titles, comment
   bodies and people's names and email addresses, which a notification needs
