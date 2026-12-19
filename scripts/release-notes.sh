@@ -13,8 +13,9 @@
 # behaviour when `--release-notes` is combined with a header/footer is not
 # something this repo should have to know: assembling the whole body here means
 # there is one definition of it, and it can be read and diffed before the tag is
-# pushed. `changelog.disable: true` is set there for the same reason -- a body
-# assembled two ways is a body that can disagree with itself.
+# pushed. The changelog pipe is left enabled on purpose: goreleaser reads the
+# --release-notes file inside that pipe, so disabling it publishes an empty
+# body (see the comment above `changelog:` in .goreleaser.yaml).
 #
 # Usage:  scripts/release-notes.sh v0.5.0
 #

@@ -108,7 +108,7 @@ jobs:
           push: true
           # Without this the image reports "(devel)" when asked its version:
           # .dockerignore excludes .git, so the build has no VCS to read. See
-          # internal/version.
+          # the kit's version package (github.com/stone-age-io/kit/version).
           build-args: |
             VERSION=${{ github.ref_name }}
           tags: ${{ steps.image_tags.outputs.tags }}

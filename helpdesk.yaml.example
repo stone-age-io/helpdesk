@@ -27,13 +27,14 @@ auto_close_resolved_days: 7
 # NATS connection to the platform operator's hub account. Leave urls empty to
 # run without NATS (tickets then arrive only via portal/agent/webhook/email).
 #
-# The creds file is a Stone-Age.io-issued nats_user in the hub account,
-# permission-scoped to `sub helpdesk.>`. A managed customer org's ticket events
-# are imported into the hub as helpdesk.{orgCode}.tickets.> by the platform's
-# operator-signed subject rewrite, where {orgCode} is `customers.code` — the
-# ecosystem's tenant token (ADR 0002 in platform-docs). To also emit outbound
-# notification events (see notify_stream), the grant is widened to
-# `pub helpdesk.>` — the helpdesk is otherwise blind to it.
+# The creds file is a Stone-Age.io-issued nats_user in the hub account, holding
+# the `helpdesk` NATS role from contract/ (JetStream API on the two streams
+# below, publish on helpdesk.*.evt.>). A managed customer org's ticket events
+# are imported into the hub as helpdesk.{orgCode}.cmd.tickets.> by the
+# platform's operator-signed subject rewrite, where {orgCode} is
+# `customers.code` — the ecosystem's tenant token (ADR 0002 in platform-docs).
+# The stream names are named in that role's grants: rename one here and the
+# role has to change with it.
 nats:
   urls: []
   # urls: ["nats://localhost:4222"]

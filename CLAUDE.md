@@ -493,9 +493,11 @@ unchanged; the index stays the race backstop. `internal/demoseed` puts its
 re-seed would duplicate it. `repeat_count`/`last_repeat_at` are server-only: a
 request hook pins them on every record-API create/update; bad payloads ack
 (terminal). NATS is **best-effort**: connect failure logs and the app
-serves anyway. Auth is a platform-minted hub `nats_user` scoped to
-`sub helpdesk.>` (widened to `pub helpdesk.>` for outbound notifications),
-via creds file. With `platform.url` set, the kit's `credskeeper` keeps that
+serves anyway. Auth is a platform-minted hub `nats_user` holding the
+`helpdesk` NATS role in `contract/` (JetStream API on both streams *by name* —
+renaming `nats.stream`/`notify_stream` means editing the role — publish on
+`helpdesk.*.evt.>`, subscribe `_INBOX.>` + `$SRV.>`; no `helpdesk.>` subscribe,
+since the consumer pulls through the JS API), via creds file. With `platform.url` set, the kit's `credskeeper` keeps that
 file current in process as the helpdesk's Thing (ADR 0009): `serve` waits up
 to 30s for the first file before the connect, because nats.go reads it before
 it dials. The creds file and the session must stay **outside `data_dir`**,
@@ -611,11 +613,11 @@ the spec's 4 modules, giving 0.69 mm per module at 2″ × 1″ and 1.38 mm at
 
 A record with no `code` gets no label button: the payload *is* the code.
 
-The **field shell** (`FieldLayout.vue`) reaches the site/device axes too, since a
-tech standing at a device is who the whole label loop was built for. A phone
+The **field shell** (`FieldLayout.vue`) reaches the location/thing axes too, since a
+tech standing at a thing is who the whole label loop was built for. A phone
 bottom bar holds five thumb targets and the field app has eight destinations, so
 the fifth is a door rather than a place: `Today · Schedule · Tickets · Time ·
-More`, with `FieldMoreView` grouping Scan / Sites / Devices under "Look up" and
+More`, with `FieldMoreView` grouping Scan / Locations / Things under "Look up" and
 Projects under "Work". Projects gave up its tab — it is the one field
 destination read *between* jobs rather than during one. The desktop field
 sidebar lists all of it flat and never points at `/staff/more`; the routes
@@ -633,11 +635,11 @@ customer I was last looking at" would confidently show a different tenant's
 `DOOR-1`). And **an empty set means "no context", not "no matches"**: every
 caller hides its context affordance when the set is empty, so a dispatcher or an
 admin — who has no visits assigned — never meets a control that would filter
-their roster to nothing. Sites and Devices spend it as an opt-in *My scheduled
-sites* toggle; the scanner spends it as a sort key only.
+their roster to nothing. Locations and Things spend it as an opt-in *My
+scheduled locations* toggle; the scanner spends it as a sort key only.
 
-`LocationDetailView` carries a **Devices here** card. `ThingDetailView` has
-answered "every ticket for this device" since the relation existed; this is the
+`LocationDetailView` carries a **Things here** card. `ThingDetailView` has
+answered "every ticket for this thing" since the relation existed; this is the
 other direction, and it is the one asked first on site — scan the door, see
 what is on it. Retired gear is listed (badged), same reasoning as the scanner:
 you cannot file against it, but "what *used* to be here" is a real question.
