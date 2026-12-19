@@ -22,6 +22,7 @@ func TestPlatformKeepsTheCredsFile(t *testing.T) {
 	cfg, err := load(t, map[string]string{
 		"HELPDESK_NATS_URLS":              "nats://hub:4222",
 		"HELPDESK_NATS_CREDS_FILE":        "pb_creds/helpdesk.creds",
+		"HELPDESK_NATS_ORG_CODE":          "operator",
 		"HELPDESK_PLATFORM_URL":           "https://platform.example.com",
 		"HELPDESK_PLATFORM_IDENTITY":      "helpdesk@things.example.com",
 		"HELPDESK_PLATFORM_PASSWORD":      "first-start-only",
@@ -53,6 +54,7 @@ func TestPlatformRefusals(t *testing.T) {
 	base := map[string]string{
 		"HELPDESK_NATS_URLS":         "nats://hub:4222",
 		"HELPDESK_NATS_CREDS_FILE":   "pb_creds/helpdesk.creds",
+		"HELPDESK_NATS_ORG_CODE":     "operator",
 		"HELPDESK_PLATFORM_URL":      "https://platform.example.com",
 		"HELPDESK_PLATFORM_IDENTITY": "helpdesk@things.example.com",
 	}
@@ -85,5 +87,31 @@ func TestPlatformRefusals(t *testing.T) {
 	// A sibling whose name starts with the data dir's is not inside it.
 	if _, err := load(t, with("HELPDESK_NATS_CREDS_FILE", "pb_data_creds/helpdesk.creds")); err != nil {
 		t.Fatalf("pb_data_creds/ refused as inside pb_data/: %v", err)
+	}
+}
+
+// nats.org_code is required with NATS on: a relative ticket subject is filed
+// under it (ADR 0011 rule 3), and without it every such ticket would be lost.
+// Without NATS nothing reads it.
+func TestOrgCodeIsRequiredWithNATS(t *testing.T) {
+	nats := map[string]string{
+		"HELPDESK_NATS_URLS":       "nats://hub:4222",
+		"HELPDESK_NATS_CREDS_FILE": "pb_creds/helpdesk.creds",
+	}
+	if _, err := load(t, nats); err == nil || !strings.Contains(err.Error(), "nats.org_code") {
+		t.Fatalf("Load() with NATS and no org code = %v, want an error naming nats.org_code", err)
+	}
+
+	nats["HELPDESK_NATS_ORG_CODE"] = " operator "
+	cfg, err := load(t, nats)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.NATS.OrgCode != "operator" {
+		t.Errorf("OrgCode = %q, want operator", cfg.NATS.OrgCode)
+	}
+
+	if _, err := load(t, nil); err != nil {
+		t.Fatalf("Load() without NATS needs no org code: %v", err)
 	}
 }

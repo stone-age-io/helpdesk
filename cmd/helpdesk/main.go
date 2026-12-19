@@ -302,7 +302,7 @@ func main() {
 					log.Printf("nats service discovery registration failed; continuing without it: %v", err)
 				}
 
-				subj := subjects.Default()
+				subj := subjects.Default().WithOrg(cfg.NATS.OrgCode)
 				ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 				defer cancel()
 				if _, err := streams.EnsureIngest(ctx, js, cfg.NATS.Stream, subj.StreamWildcards()); err != nil {

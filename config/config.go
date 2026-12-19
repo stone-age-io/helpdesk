@@ -121,6 +121,11 @@ type NATSConfig struct {
 	// console joins the running process to its Thing. Empty skips discovery
 	// registration; everything else works.
 	Code string
+	// OrgCode is the code of the organization this helpdesk runs in. A ticket
+	// on helpdesk.cmd.tickets.{verb}, with no org in the subject, is filed
+	// under it, matched against customers.code like an imported one (ADR 0011
+	// rule 3 in platform-docs). Required when NATS is on.
+	OrgCode string
 }
 
 // Enabled reports whether a NATS connection should be attempted.
@@ -162,6 +167,7 @@ func Load() (*Config, error) {
 	v.SetDefault("nats.durable", "helpdesk-ingest")
 	v.SetDefault("nats.notify_stream", "HELPDESK_NOTIFICATIONS")
 	v.SetDefault("nats.code", "")
+	v.SetDefault("nats.org_code", "")
 	v.SetDefault("platform.url", "")
 	v.SetDefault("platform.identity", "")
 	v.SetDefault("platform.password", "")
@@ -209,6 +215,7 @@ func Load() (*Config, error) {
 			Durable:      v.GetString("nats.durable"),
 			NotifyStream: v.GetString("nats.notify_stream"),
 			Code:         v.GetString("nats.code"),
+			OrgCode:      strings.TrimSpace(v.GetString("nats.org_code")),
 		},
 		Platform: PlatformConfig{
 			URL:           v.GetString("platform.url"),
@@ -235,6 +242,9 @@ func Load() (*Config, error) {
 
 	if cfg.NATS.Enabled() && cfg.NATS.CredsFile == "" {
 		return nil, fmt.Errorf("nats.urls is set but nats.creds_file is empty — the helpdesk authenticates with a hub-account creds file")
+	}
+	if cfg.NATS.Enabled() && cfg.NATS.OrgCode == "" {
+		return nil, fmt.Errorf("nats.urls is set but nats.org_code is empty — set it to the code of the organization the helpdesk runs in (HELPDESK_NATS_ORG_CODE); tickets published as helpdesk.cmd.tickets.create are filed under it")
 	}
 	if cfg.Platform.Enabled() {
 		if !cfg.NATS.Enabled() {

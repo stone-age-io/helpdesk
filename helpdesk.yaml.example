@@ -49,6 +49,13 @@ nats:
   # discovery metadata so the console can find the running process. Empty
   # skips discovery registration; nothing else needs it.
   code: ""
+  # The code of the organization the helpdesk runs in. Required when urls is
+  # set. A ticket on helpdesk.cmd.tickets.create, with no organization in the
+  # subject, is filed under it: run alone, every ticket arrives that way, and
+  # at the operator the operator's own staff publish it beside the imported
+  # helpdesk.{orgCode}.cmd.tickets.create. Give it a customer row with this
+  # code (ADR 0011 rule 3 in platform-docs).
+  org_code: ""
 
 # Keep nats.creds_file current from the platform (ADR 0009 in platform-docs).
 # The helpdesk signs in as its Thing, writes the creds file, and rewrites it

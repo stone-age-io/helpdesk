@@ -475,8 +475,12 @@ their own org account; the platform's managed-org export (platform commit
 `45ca1e3`) delivers it hub-side as `helpdesk.{orgCode}.cmd.tickets.create`.
 The org id is parsed **from the subject only** (token 2) — the export's
 subject rewrite is operator-signed, so it's unforgeable; a payload org id
-would not be. The helpdesk owns its inbox stream `HELPDESK_EVENTS`
-(subjects `helpdesk.*.cmd.tickets.>`) and a durable consumer `helpdesk-ingest`.
+would not be. A subject with no org (`helpdesk.cmd.tickets.create`) is the
+helpdesk's own organization, `nats.org_code` (required with NATS): standalone
+and the operator's own staff both publish it, and there is no mode setting
+(ADR 0011 rule 3). The helpdesk owns its inbox stream `HELPDESK_EVENTS`
+(subjects `helpdesk.cmd.tickets.>` and `helpdesk.*.cmd.tickets.>`, disjoint at
+token 3) and a durable consumer `helpdesk-ingest` filtering both.
 Projection semantics: unknown org → warn + ack (operator sets
 `customers.code`, later events flow); `dedupe_key` + a unique partial
 index on `(customer, dedupe_key)` absorb redelivery/publisher retries (per

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
@@ -188,7 +189,7 @@ func TestProjectRejectsGarbage(t *testing.T) {
 		"bad json":         {"helpdesk.acme.cmd.tickets.create", `{"title":`},
 		"missing title":    {"helpdesk.acme.cmd.tickets.create", `{"body":"no title"}`},
 		"unknown verb":     {"helpdesk.acme.cmd.tickets.resolve", `{"title":"x"}`},
-		"unparseable":      {"helpdesk.cmd.tickets.create", `{"title":"x"}`},
+		"unparseable":      {"helpdesk.cmd.tickets", `{"title":"x"}`},
 		"invalid priority": {"helpdesk.acme.cmd.tickets.create", `{"title":"prio","priority":"catastrophic"}`},
 	}
 	for name, c2 := range cases {
@@ -539,5 +540,40 @@ func TestProjectRepeatWhileOpenIsCounted(t *testing.T) {
 	}
 	if got := mails.Load(); got != mailsBefore {
 		t.Errorf("counting a repeat sent mail: %d → %d", mailsBefore, got)
+	}
+}
+
+// ADR 0011 rule 3: a ticket with no org in its subject is from the helpdesk's
+// own organization, filed under nats.org_code by the same customers.code
+// match, ignoring case. An imported ticket beside it still goes to its own
+// customer.
+func TestProjectFilesARelativeTicketUnderTheHomeOrg(t *testing.T) {
+	app, _, acme := setup(t)
+
+	col, _ := app.FindCollectionByNameOrId("customers")
+	home := core.NewRecord(col)
+	home.Set("name", "Operator Inc")
+	home.Set("active", true)
+	home.Set("code", "operator")
+	if err := app.Save(home); err != nil {
+		t.Fatalf("save home customer: %v", err)
+	}
+	c := New(app, nil, "HELPDESK_EVENTS", "helpdesk-ingest", subjects.Default().WithOrg("OPERATOR"))
+
+	if out := c.Project("helpdesk.cmd.tickets.create", []byte(`{"title":"printer on fire"}`)); out != Ack {
+		t.Fatalf("relative: Project = %v, want Ack", out)
+	}
+	if out := c.Project("helpdesk.acme.cmd.tickets.create", []byte(`{"title":"pump fault"}`)); out != Ack {
+		t.Fatalf("scoped: Project = %v, want Ack", out)
+	}
+
+	for title, want := range map[string]string{"printer on fire": home.Id, "pump fault": acme.Id} {
+		rec, err := app.FindFirstRecordByFilter("tickets", "title = {:t}", dbx.Params{"t": title})
+		if err != nil {
+			t.Fatalf("%q: not created: %v", title, err)
+		}
+		if got := rec.GetString("customer"); got != want {
+			t.Errorf("%q filed under customer %s, want %s", title, got, want)
+		}
 	}
 }

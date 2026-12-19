@@ -36,7 +36,7 @@ const (
 func EnsureIngest(ctx context.Context, js jetstream.JetStream, name string, subjs []string) (jetstream.Stream, error) {
 	return ensure(ctx, js, jetstream.StreamConfig{
 		Name:        name,
-		Description: "helpdesk inbound ticket commands (hub-side, org-scoped subjects)",
+		Description: "helpdesk inbound ticket commands (own organization and imported ones)",
 		Subjects:    subjs,
 		Retention:   jetstream.LimitsPolicy,
 		MaxAge:      maxAge,

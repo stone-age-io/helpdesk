@@ -17,6 +17,14 @@
 // which is why ingestion parses the org from the subject and NEVER from the
 // payload.
 //
+// The helpdesk reads both shapes, with no mode setting (ADR 0011 rule 3 in
+// platform-docs). A subject without an org is from the helpdesk's own
+// organization, nats.org_code: run alone in one account, every ticket arrives
+// that way, and at the operator the operator's own staff publish it too. The
+// helpdesk never knows whether an import exists. The two filters cannot
+// overlap: the relative one needs token 3 to be "tickets", the scoped one
+// needs it to be "cmd".
+//
 // Rooting at the literal app token ("helpdesk") keeps the helpdesk's streams
 // disjoint from every sibling app's stream on the shared hub account
 // (JetStream forbids overlapping stream subjects) and matches the platform
@@ -54,7 +62,8 @@ const VerbCreate = "create"
 // Subjects builds and parses subjects for one app namespace. The zero value
 // is usable and behaves as the default app.
 type Subjects struct {
-	app string
+	app  string
+	home string // the helpdesk's own organization code; see WithOrg
 }
 
 // New returns a Subjects for the given app token; an empty token falls back
@@ -63,6 +72,14 @@ func New(app string) Subjects { return Subjects{app: app} }
 
 // Default returns a Subjects for DefaultApp.
 func Default() Subjects { return Subjects{} }
+
+// WithOrg returns s with the helpdesk's own organization code, which a
+// relative subject (helpdesk.cmd.tickets.{verb}) is filed under. Without it a
+// relative subject does not parse.
+func (s Subjects) WithOrg(code string) Subjects {
+	s.home = code
+	return s
+}
 
 // App is the discriminator token every subject leads with.
 func (s Subjects) App() string {
@@ -79,9 +96,13 @@ func (s Subjects) TicketCreate() string {
 }
 
 // StreamWildcards is the HELPDESK_EVENTS stream's subject set and the
-// durable consumer's filter: every ticket verb from every org, hub-side.
+// durable consumer's filters: every ticket verb, from the helpdesk's own
+// organization (relative) and from every imported one (scoped).
 func (s Subjects) StreamWildcards() []string {
-	return []string{fmt.Sprintf("%s.*.%s.tickets.>", s.App(), ChannelCmd)}
+	return []string{
+		fmt.Sprintf("%s.%s.tickets.>", s.App(), ChannelCmd),
+		fmt.Sprintf("%s.*.%s.tickets.>", s.App(), ChannelCmd),
+	}
 }
 
 // EventSubject builds the hub-side outbound subject for one notification
@@ -114,14 +135,23 @@ func (s Subjects) EventStreamWildcards() []string {
 	return []string{fmt.Sprintf("%s.*.%s.>", s.App(), ChannelEvt)}
 }
 
-// ParseTicketEvent splits a hub-side subject into its org code and verb:
+// ParseTicketEvent splits a ticket subject into its org code and verb:
 //
-//	{app}.{orgCode}.cmd.tickets.{verb} -> orgCode, verb, true
+//	{app}.{orgCode}.cmd.tickets.{verb} -> orgCode, verb, true   (imported)
+//	{app}.cmd.tickets.{verb}           -> home, verb, true      (own org)
 //
-// ok is false for anything else (wrong app, wrong shape). The org code comes
-// exclusively from here: it is the signed, unforgeable part of the command.
+// ok is false for anything else (wrong app, wrong shape), and for a relative
+// subject when no home org is set. The org code comes exclusively from here:
+// on an imported subject it is the signed, unforgeable part of the command.
 func (s Subjects) ParseTicketEvent(subject string) (orgID, verb string, ok bool) {
 	parts := strings.Split(subject, ".")
+	if len(parts) == 4 && parts[0] == s.App() && parts[1] == ChannelCmd &&
+		parts[2] == "tickets" && parts[3] != "" {
+		if s.home == "" {
+			return "", "", false
+		}
+		return s.home, parts[3], true
+	}
 	if len(parts) != 5 || parts[0] != s.App() || parts[1] == "" ||
 		parts[2] != ChannelCmd || parts[3] != "tickets" || parts[4] == "" {
 		return "", "", false

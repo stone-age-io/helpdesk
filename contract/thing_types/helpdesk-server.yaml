@@ -1,0 +1,4 @@
+code: helpdesk-server
+name: Helpdesk Server
+description: "The helpdesk server. Alone, it serves the organization it runs in; at the operator, managed organizations' tickets also reach it through their helpdesk export. It declares no operations; its role says what it may do."
+subject_prefix: "{thing_type_code}.{thing}"

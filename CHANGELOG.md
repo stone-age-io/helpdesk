@@ -37,7 +37,33 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+**Breaking:** `nats.org_code` is required when NATS is on, and the contract's
+Thing Type is renamed. Both follow ADR 0011 in platform-docs.
+
+### Added
+
+- **The helpdesk runs in one organization on its own**, and the operator's
+  own staff can file tickets over NATS. A ticket on
+  `helpdesk.cmd.tickets.create`, with no organization in the subject, is filed
+  under `nats.org_code` (`HELPDESK_NATS_ORG_CODE`), matched against
+  `customers.code` like an imported one. It used to be refused as
+  unparseable. There is no mode setting: `HELPDESK_EVENTS` and its consumer
+  take `helpdesk.cmd.tickets.>` beside `helpdesk.*.cmd.tickets.>`, and the
+  helpdesk does not know whether an import exists. Startup updates an existing
+  stream and consumer. To upgrade: set `nats.org_code` to the organization the
+  helpdesk runs in, and give it a customer row with that code.
+
 ### Changed
+
+- **The contract's Thing Type is `helpdesk-server`**, with the platform's
+  default prefix, instead of `helpdesk` with `app.helpdesk.{thing}`: the
+  `helpdesk.` root belongs to the tickets. A Thing's type can't change, so an
+  organization that runs the helpdesk recreates its Thing with the same code
+  under the new type, gives it a NATS user, and deletes the old type
+  (`contract/README.md`). The `helpdesk` NATS role is unchanged.
+- **Clients in the operator organization publish `helpdesk.cmd.tickets.>`
+  only.** `contract/README.md` says why: there, a role with `helpdesk.*.cmd.>`
+  can file a ticket as any managed organization.
 
 - **The outbound stream is not for a history service** (ADR 0010 in
   platform-docs). `HELPDESK_NOTIFICATIONS` carries ticket titles, comment
