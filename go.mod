@@ -9,7 +9,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.19.0
-	github.com/stone-age-io/kit v0.2.0
+	github.com/stone-age-io/kit v0.3.0
 	github.com/stone-age-io/kit/pbx v0.1.0
 )
 
