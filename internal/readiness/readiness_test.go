@@ -52,8 +52,20 @@ func TestFreshInstall(t *testing.T) {
 // NATS that is configured but down warns and never fails: the portal, webhook
 // and email intakes still serve, and pulling the process would stop them.
 func TestNATSDownWarns(t *testing.T) {
-	res := NATSIngest(func() bool { return true }, func() bool { return false })(t.Context())
+	res := NATSIngest(func() bool { return true }, func() bool { return false }, func() bool { return false })(t.Context())
 	if res.State != health.StateWarn || res.Fix == "" {
 		t.Errorf("NATS down = %+v, want a warning with a fix", res)
+	}
+}
+
+// Connected with no ticket stream is not ok. The platform demo's helpdesk
+// reported ok in exactly this state, because its account had no JetStream.
+func TestNATSConnectedWithoutTheStreamWarns(t *testing.T) {
+	yes, no := func() bool { return true }, func() bool { return false }
+	if res := NATSIngest(yes, yes, no)(t.Context()); res.State != health.StateWarn || res.Fix == "" {
+		t.Errorf("connected, no stream = %+v, want a warning with a fix", res)
+	}
+	if res := NATSIngest(yes, yes, yes)(t.Context()); res.State != health.StateOK {
+		t.Errorf("connected and consuming = %+v, want ok", res)
 	}
 }

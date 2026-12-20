@@ -31,6 +31,10 @@ type Options struct {
 	// and go afterwards; a captured nil would report "never connected" forever.
 	NATSConfigured func() bool
 	NATSConnected  func() bool
+	// NATSIngesting reports whether the ticket stream is set up and its
+	// consumer running. Connected is not enough: the setup is retried until
+	// it succeeds, and until then no machine-filed ticket arrives.
+	NATSIngesting func() bool
 	// InboundSecret is inbound.secret; the email route exists only when it is set.
 	InboundSecret string
 }
@@ -43,7 +47,7 @@ func Register(reg *health.Registry, app core.App, o Options) {
 	reg.Register("staff_admin", StaffAdmin(app))
 	reg.Register("smtp", SMTP(app))
 	reg.Register("application_url", ApplicationURL(app))
-	reg.Register("nats_ingest", NATSIngest(o.NATSConfigured, o.NATSConnected))
+	reg.Register("nats_ingest", NATSIngest(o.NATSConfigured, o.NATSConnected, o.NATSIngesting))
 	reg.Register("inbound_email", InboundEmail(o.InboundSecret))
 }
 
@@ -108,7 +112,7 @@ func ApplicationURL(app core.App) health.Func {
 // best-effort about NATS, and the portal, webhook and email intakes are all
 // still serving. Taking the process out of rotation would stop those too. That
 // is why this is not the kit's natsx.Ready, which fails.
-func NATSIngest(configured, connected func() bool) health.Func {
+func NATSIngest(configured, connected, ingesting func() bool) health.Func {
 	return func(context.Context) health.Result {
 		if !configured() {
 			return health.Skip("no nats.urls configured")
@@ -117,7 +121,11 @@ func NATSIngest(configured, connected func() bool) health.Func {
 			return health.Warn("configured but not connected: machine-filed tickets are not arriving",
 				"Check nats.urls and nats.creds_file, and that the hub account is reachable.")
 		}
-		return health.OK("connected")
+		if !ingesting() {
+			return health.Warn("connected, but the ticket stream is not set up: machine-filed tickets are not arriving",
+				"The log says why, and the helpdesk tries again on its own. \"no responders\" usually means the account has no JetStream: check its JetStream limits, and the nats-server log for the account.")
+		}
+		return health.OK("connected, consuming tickets")
 	}
 }
 

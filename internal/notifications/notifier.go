@@ -81,7 +81,8 @@ type Notifier struct {
 	// connects (main.go's OnServe). nil until then, and nil forever when NATS
 	// is disabled or the connection/stream setup failed — either way the NATS
 	// channel is a silent no-op.
-	pub Publisher
+	pub   Publisher
+	pubMu sync.RWMutex
 }
 
 // New constructs a Notifier bound to the helpdesk's PocketBase app. The app
@@ -98,7 +99,17 @@ func (n *Notifier) SetPublisher(p Publisher) {
 	if n == nil {
 		return
 	}
+	n.pubMu.Lock()
 	n.pub = p
+	n.pubMu.Unlock()
+}
+
+// publisher is the outbound channel, or nil. SetPublisher may run while events
+// publish: main.go retries the stream setup in the background.
+func (n *Notifier) publisher() Publisher {
+	n.pubMu.RLock()
+	defer n.pubMu.RUnlock()
+	return n.pub
 }
 
 // Send dispatches the named event asynchronously. Errors during template
@@ -271,7 +282,8 @@ func (n *Notifier) deliverEmail(eventType string, rec *core.Record, data any) er
 // attempted. rec is the already-loaded template row (publish_nats gate is in
 // dispatch).
 func (n *Notifier) publish(eventType string, rec *core.Record, data any) error {
-	if n.pub == nil {
+	pub := n.publisher()
+	if pub == nil {
 		return nil
 	}
 	ctx, ok := data.(TicketContext)
@@ -300,7 +312,7 @@ func (n *Notifier) publish(eventType string, rec *core.Record, data any) error {
 		return fmt.Errorf("marshal envelope %q: %w", eventType, err)
 	}
 	msgID := eventType + ":" + ctx.occurrenceKey
-	pubErr := n.pub.Publish(context.Background(), subject, payload, msgID)
+	pubErr := pub.Publish(context.Background(), subject, payload, msgID)
 	status, errMsg := SendStatusSent, ""
 	if pubErr != nil {
 		status, errMsg = SendStatusFailed, truncErr(pubErr.Error())

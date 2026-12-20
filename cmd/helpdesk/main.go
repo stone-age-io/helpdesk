@@ -15,6 +15,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
@@ -62,6 +64,13 @@ const sendLogRetentionDays = 90
 // first creds file. It only matters on a first start: a restart finds the file
 // it already has and connects at once, even while the platform is down.
 const firstCredsWait = 30 * time.Second
+
+// The stream setups are tried again 2s after a failure, then twice as long
+// each time, up to a minute, for as long as the server runs.
+const (
+	setupRetryFirst = 2 * time.Second
+	setupRetryMax   = time.Minute
+)
 
 func main() {
 	cfg, err := config.Load()
@@ -183,10 +192,15 @@ func main() {
 
 	// NATS resources brought up only when actually serving (not for
 	// migrate/superuser subcommands) and torn down on terminate.
+	//
+	// A stream setup that fails at startup is retried in the background, so
+	// the consumer can arrive after OnServe returns: it is an atomic pointer,
+	// and intake is what shutdown waits for before it stops the consumer.
 	var (
 		nc       *nats.Conn
 		svc      micro.Service
-		consumer *ingest.Consumer
+		consumer atomic.Pointer[ingest.Consumer]
+		intake   sync.WaitGroup
 	)
 
 	// The readiness prober's loop and the credential keeper live for as long
@@ -201,6 +215,7 @@ func main() {
 		readiness.Register(&reg, app, readiness.Options{
 			NATSConfigured: func() bool { return cfg.NATS.Enabled() },
 			NATSConnected:  func() bool { return nc != nil && nc.IsConnected() },
+			NATSIngesting:  func() bool { return consumer.Load() != nil },
 			InboundSecret:  cfg.Inbound.Secret,
 		})
 		prober := health.NewProber(&reg, version.Build(), cfg.Readiness.Interval(), cfg.Readiness.Timeout())
@@ -302,28 +317,51 @@ func main() {
 					log.Printf("nats service discovery registration failed; continuing without it: %v", err)
 				}
 
+				// Each setup is tried once here, so the first readiness probe sees
+				// its result, and after a failure again in the background until it
+				// succeeds or the server stops. Trying only once left machine
+				// tickets off until a restart when the account had no JetStream
+				// yet. nats_ingest says which state the intake is in.
 				subj := subjects.Default().WithOrg(cfg.NATS.OrgCode)
-				ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-				defer cancel()
-				if _, err := streams.EnsureIngest(ctx, js, cfg.NATS.Stream, subj.StreamWildcards()); err != nil {
-					log.Printf("nats stream setup failed: %v", err)
-				} else {
-					consumer = ingest.New(app, js, cfg.NATS.Stream, cfg.NATS.Durable, subj)
-					if err := consumer.Start(ctx); err != nil {
-						log.Printf("nats consumer start failed: %v", err)
-						consumer = nil
+				ingestSetup := func(ctx context.Context) error {
+					ctx, cancel := context.WithTimeout(ctx, time.Minute)
+					defer cancel()
+					if _, err := streams.EnsureIngest(ctx, js, cfg.NATS.Stream, subj.StreamWildcards()); err != nil {
+						return err
 					}
+					c := ingest.New(app, js, cfg.NATS.Stream, cfg.NATS.Durable, subj)
+					if err := c.Start(ctx); err != nil {
+						return fmt.Errorf("start the consumer: %w", err)
+					}
+					consumer.Store(c)
+					return nil
 				}
-
 				// Outbound notification channel: helpdesk owns its egress stream
-				// (helpdesk.*.evt.>), symmetric with the inbox. Best-effort —
-				// if the creds lack publish/stream-management or the stream can't
-				// be ensured, we log once and leave the publisher unset, so email
-				// keeps working and NATS publishes are silent no-ops.
-				if _, err := streams.EnsureNotify(ctx, js, cfg.NATS.NotifyStream, subj.EventStreamWildcards()); err != nil {
-					log.Printf("nats notify stream setup failed (email still sends): %v", err)
-				} else {
+				// (helpdesk.*.evt.>), symmetric with the inbox. Until the stream is
+				// ensured the publisher stays unset, so email keeps working and
+				// NATS publishes are silent no-ops.
+				notifySetup := func(ctx context.Context) error {
+					if _, err := streams.EnsureNotify(ctx, js, cfg.NATS.NotifyStream, subj.EventStreamWildcards()); err != nil {
+						return err
+					}
 					notifier.SetPublisher(streams.NewPublisher(js))
+					return nil
+				}
+				for _, setup := range []struct {
+					what string
+					try  func(context.Context) error
+				}{
+					{"nats ingest setup", ingestSetup},
+					{"nats notify stream setup (email still sends)", notifySetup},
+				} {
+					if err := setup.try(serveCtx); err != nil {
+						log.Printf("%s failed, trying again in the background: %v", setup.what, err)
+						intake.Add(1)
+						go func() {
+							defer intake.Done()
+							_ = streams.Retry(serveCtx, setup.what, setupRetryFirst, setupRetryMax, setup.try)
+						}()
+					}
 				}
 			}
 		}
@@ -346,7 +384,8 @@ func main() {
 
 	app.OnTerminate().BindFunc(func(e *core.TerminateEvent) error {
 		stopServe()
-		consumer.Stop()
+		intake.Wait() // the setups end with serveCtx, so this is short
+		consumer.Load().Stop()
 		if svc != nil {
 			_ = svc.Stop()
 		}

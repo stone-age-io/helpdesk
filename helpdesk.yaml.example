@@ -43,7 +43,8 @@ nats:
   durable: helpdesk-ingest
   # Outbound notification-event stream the helpdesk creates + owns (subjects
   # helpdesk.*.evt.>). Used only when a notification template has
-  # publish_nats enabled; setup fails softly if publish isn't granted.
+  # publish_nats enabled. Its setup, like the ingest stream's, is tried again
+  # until it succeeds; until then email still sends.
   notify_stream: HELPDESK_NOTIFICATIONS
   # This helpdesk's Thing code on the platform. It goes into the NATS service
   # discovery metadata so the console can find the running process. Empty

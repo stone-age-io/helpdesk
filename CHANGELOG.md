@@ -37,6 +37,20 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A failed stream setup is tried again until it succeeds.** The helpdesk
+  set up `HELPDESK_EVENTS` and `HELPDESK_NOTIFICATIONS` once at startup and,
+  on a failure, logged it and served on without them until a restart. In
+  the platform's demo the operator account had no JetStream, because
+  nats-server had refused it storage, so every machine-filed ticket was lost.
+  The first try still happens before the server starts serving. After a
+  failure each setup is tried again 2s later, then twice as long each time,
+  up to a minute.
+- **`nats_ingest` no longer reports ok without a ticket consumer.** It said
+  `ok` whenever NATS was connected. It now warns while connected with no
+  ticket stream and consumer, and says how to find out why.
+
 ## [0.4.0] — 2026-12-19
 
 **Breaking:** `nats.org_code` is required when NATS is on, and the contract's
