@@ -37,6 +37,10 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-20
+
+Fixes only. Nothing to change in a deployment's config.
+
 ### Fixed
 
 - **A failed stream setup is tried again until it succeeds.** The helpdesk
