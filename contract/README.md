@@ -20,8 +20,22 @@ nothing that already matches. See `stone apply --help` (TEMPLATES).
 
 The Thing Type was `helpdesk`, with the prefix `app.helpdesk.{thing}`, before
 ADR 0011 in platform-docs. A Thing's type can't change, so an organization that
-already runs the helpdesk recreates its Thing with the same code under
-`helpdesk-server`, gives it a NATS user, and then deletes the old type.
+already runs the helpdesk recreates its Thing under `helpdesk-server`:
+
+1. Apply this folder. It creates `helpdesk-server` beside the old type.
+2. Deactivate the old Thing, which revokes its NATS credential. Then delete the
+   Thing and its NATS user. The platform refuses to delete a Thing whose NATS
+   user is still active, and a NATS user left behind keeps the username that
+   the new Thing needs.
+3. Create a Thing with the same code under `helpdesk-server`, with a NATS user
+   on the `helpdesk` role.
+4. Start the helpdesk once with the new Thing's password in
+   `HELPDESK_PLATFORM_PASSWORD`. If it has no `platform:` settings, give it the new
+   Thing's creds file instead.
+5. Delete the `helpdesk` type.
+
+The process is off the bus from step 2 to step 4. The reasons are in
+[ADR 0011](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0011-application-roots-and-managed-apps.md#moving-an-existing-thing-to-a-renamed-type).
 
 A managed organization needs nothing from this folder. Its tickets reach the
 helpdesk through the `helpdesk.>` export the platform creates for it, and
