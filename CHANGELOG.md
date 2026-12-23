@@ -37,6 +37,12 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+### Security
+
+- **PocketBase v0.43.3** (from v0.41.1). v0.43.2 fixes a security issue in how
+  it handles files, and ticket attachments and avatars are stored through it.
+  Nothing changes in config.
+
 ## [0.4.1] — 2026-12-20
 
 Fixes only. Nothing to change in a deployment's config.
