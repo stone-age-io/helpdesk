@@ -37,6 +37,11 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+## [0.4.2] — 2026-12-23
+
+A security release: PocketBase v0.43.3. Upgrade every deployment. Nothing to
+change in its config.
+
 ### Security
 
 - **PocketBase v0.43.3** (from v0.41.1). v0.43.2 fixes a security issue in how
