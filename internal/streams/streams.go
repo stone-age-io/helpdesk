@@ -21,6 +21,10 @@ const (
 	opTimeout = 10 * time.Second
 	maxAge    = 7 * 24 * time.Hour
 
+	// maxBytes is for an account that refuses a stream without a size, as
+	// Synadia Cloud does (natsx.Sized). Elsewhere there is no limit.
+	maxBytes = 256 << 20
+
 	// notifyDedupeWindow is the Duplicates window for the outbound stream: a
 	// Nats-Msg-Id republished within it is collapsed. Kept short: this only
 	// guards accidental double-publish of the same event, not long-horizon
@@ -63,7 +67,10 @@ func EnsureNotify(ctx context.Context, js jetstream.JetStream, name string, subj
 func ensure(ctx context.Context, js jetstream.JetStream, cfg jetstream.StreamConfig) (jetstream.Stream, error) {
 	ctx, cancel := context.WithTimeout(ctx, opTimeout)
 	defer cancel()
-	stream, err := js.CreateOrUpdateStream(ctx, cfg)
+	stream, err := natsx.Sized(ctx, js, cfg.Name, maxBytes, func(size int64) (jetstream.Stream, error) {
+		cfg.MaxBytes = size
+		return js.CreateOrUpdateStream(ctx, cfg)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("ensure stream %q: %w", cfg.Name, err)
 	}

@@ -37,6 +37,12 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+### Added
+
+- **The helpdesk makes its two streams on Synadia Cloud**, and on any account that
+  refuses a stream without a maximum size. There, a new one gets 256 MiB, and
+  one that exists keeps the size it has. Everywhere else nothing changes.
+
 ## [0.4.2] — 2026-12-23
 
 A security release: PocketBase v0.43.3. Upgrade every deployment. Nothing to
