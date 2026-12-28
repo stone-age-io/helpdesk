@@ -37,6 +37,8 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-27
+
 ### Added
 
 - **The helpdesk makes its two streams on Synadia Cloud**, and on any account that
