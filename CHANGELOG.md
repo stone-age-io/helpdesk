@@ -37,6 +37,22 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+People and things now have the same field names in every Stone Age application
+([ADR 0013](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0013-user-codes-and-field-names.md)).
+In the helpdesk that renames three fields in messages. No data changes, and
+there is nothing to change in a deployment's config.
+
+### Changed
+
+- **The free-text `thing` and `location` are now `thing_note` and
+  `location_note`**, in a ticket sent over NATS and in one sent to the webhook.
+  `thing_code` and `location_code` are as before. **Update a rule or a webhook
+  caller that sends the old names:** they get no error. The ticket opens
+  without the note.
+- **`visit.location` is now `visit.location_note`** in the events the helpdesk
+  publishes, and the envelope is version 3. Update an automation that reads it.
+  Notification templates still use `{{.Visit.Location}}`.
+
 ## [0.5.0] — 2026-12-27
 
 ### Added

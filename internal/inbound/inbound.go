@@ -43,13 +43,12 @@ type Payload struct {
 	// Category is an optional ticket_categories key; unknown/inactive keys are
 	// ignored (ticket still created, unclassified).
 	Category string `json:"category,omitempty"`
-	// Thing and Location are free text (thing_note / location_note); ThingCode
-	// and LocationCode are the platform join keys, each resolving to a row for
-	// this customer and falling back to its note on a miss. `thing` matches the
-	// NATS contract — the webhook used to spell this one `asset`.
-	Thing        string `json:"thing,omitempty"`
+	// ThingNote and LocationNote are free text. ThingCode and LocationCode are
+	// the platform join keys, each resolving to a row for this customer and
+	// falling back to its note on a miss. The names match the NATS contract.
+	ThingNote    string `json:"thing_note,omitempty"`
 	ThingCode    string `json:"thing_code,omitempty"`
-	Location     string `json:"location,omitempty"`
+	LocationNote string `json:"location_note,omitempty"`
 	LocationCode string `json:"location_code,omitempty"`
 	// Source is the ticket provenance to stamp. Not wire-bound (json:"-") — it's
 	// set by the server-side caller: the HTTP webhook leaves it empty (defaults
@@ -154,7 +153,7 @@ func CreateTicket(app core.App, customer *core.Record, p Payload) (*core.Record,
 	// A code resolves to the structured relation; the free-text field is the
 	// note. An unresolved code is kept as a breadcrumb in the note. The two
 	// resolvers stay independent — a resolved thing does not backfill location.
-	thingNote := strings.TrimSpace(p.Thing)
+	thingNote := strings.TrimSpace(p.ThingNote)
 	if code := strings.TrimSpace(p.ThingCode); code != "" {
 		if thingID, ok := resolveThing(app, customer.Id, code); ok {
 			rec.Set("thing", thingID)
@@ -164,7 +163,7 @@ func CreateTicket(app core.App, customer *core.Record, p Payload) (*core.Record,
 	}
 	rec.Set("thing_note", thingNote)
 
-	locNote := strings.TrimSpace(p.Location)
+	locNote := strings.TrimSpace(p.LocationNote)
 	if code := strings.TrimSpace(p.LocationCode); code != "" {
 		if locID, ok := resolveLocation(app, customer.Id, code); ok {
 			rec.Set("location", locID)

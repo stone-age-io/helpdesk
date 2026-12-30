@@ -199,6 +199,7 @@ func TestVisitCompletedPublishesNATSOnly(t *testing.T) {
 	visit := h.createVisit(t, ticket, map[string]any{
 		"status": "scheduled", "assignee": h.agent.Id,
 		"scheduled_at": "2026-07-14 14:00:00.000Z",
+		"location":     "gate code at the north door",
 	})
 	h.drain(t) // discard the scheduled event (visit.scheduled has publish_nats off)
 
@@ -236,6 +237,10 @@ func TestVisitCompletedPublishesNATSOnly(t *testing.T) {
 	}
 	if env.Visit.CompletedAt == "" {
 		t.Errorf("envelope missing completed_at: %+v", env.Visit)
+	}
+	// The wire name, not the struct's: free text is a note (ADR 0013 rule 6).
+	if want := `"location_note":"gate code at the north door"`; !strings.Contains(string(msg.data), want) {
+		t.Errorf("envelope missing %s: %s", want, msg.data)
 	}
 	if env.Visit.AssigneeName == "" {
 		t.Errorf("envelope missing technician name: %+v", env.Visit)

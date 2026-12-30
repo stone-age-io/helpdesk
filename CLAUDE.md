@@ -366,7 +366,9 @@ and is unrelated to the `locations` record. And `visits.location` is not a
 location at all: it is free-text dispatch directions, distinct from the ticket's
 `location` relation that the visit reaches through its ticket. It is labelled
 **"Directions"** in the UI, which is what `VisitWorkView` had always called it
-while the schedule form was still labelling it "location".
+while the schedule form was still labelling it "location". The outbound event
+calls it `visit.location_note`, because free text on the wire ends in `_note`
+(ADR 0013 in platform-docs).
 
 **Demo seeding** (`internal/demoseed`): `./helpdesk seed-demo --confirm [--tickets N]`
 fills a showcase instance — 8 customers, type taxonomies with real

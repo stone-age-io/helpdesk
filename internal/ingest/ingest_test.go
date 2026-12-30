@@ -51,7 +51,7 @@ func TestProjectCreatesTicketWithProvenance(t *testing.T) {
 	app, c, customer := setup(t)
 
 	out := c.Project("helpdesk.acme.cmd.tickets.create",
-		[]byte(`{"title":"pump fault","body":"overcurrent","priority":"high","thing":"pump-7","location":"line-3"}`))
+		[]byte(`{"title":"pump fault","body":"overcurrent","priority":"high","thing_note":"pump-7","location_note":"line-3"}`))
 	if out != Ack {
 		t.Fatalf("Project = %v, want Ack", out)
 	}
@@ -253,7 +253,7 @@ func TestProjectResolvesLocationByCode(t *testing.T) {
 
 	// Free-text location wins the note even alongside an unresolved code.
 	if out := c.Project("helpdesk.acme.cmd.tickets.create",
-		[]byte(`{"title":"cc","location":"rear dock","location_code":"NOPE"}`)); out != Ack {
+		[]byte(`{"title":"cc","location_note":"rear dock","location_code":"NOPE"}`)); out != Ack {
 		t.Fatalf("freetext+code: %v", out)
 	}
 	recC, _ := app.FindFirstRecordByFilter("tickets", "title = 'cc'")
@@ -323,7 +323,7 @@ func TestProjectResolvesThingByCode(t *testing.T) {
 
 	// Free-text thing wins the note even alongside an unresolved code.
 	if out := c.Project("helpdesk.acme.cmd.tickets.create",
-		[]byte(`{"title":"cc","thing":"the big pump","thing_code":"NOPE"}`)); out != Ack {
+		[]byte(`{"title":"cc","thing_note":"the big pump","thing_code":"NOPE"}`)); out != Ack {
 		t.Fatalf("freetext+code: %v", out)
 	}
 	recC, _ := app.FindFirstRecordByFilter("tickets", "title = 'cc'")

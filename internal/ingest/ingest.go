@@ -38,12 +38,12 @@ type CreatePayload struct {
 	// (repeat_count). Resolving or closing the ticket releases the key, so the
 	// next occurrence opens a new ticket.
 	DedupeKey string `json:"dedupe_key,omitempty"`
-	// Thing and Location are free text, stored as thing_note / location_note.
-	// ThingCode and LocationCode are the platform join keys: each resolves to a
-	// row for this customer and only falls back to its note when unmatched.
-	Thing        string `json:"thing,omitempty"`
+	// ThingNote and LocationNote are free text. ThingCode and LocationCode are
+	// the platform join keys: each resolves to a row for this customer and only
+	// falls back to its note when unmatched.
+	ThingNote    string `json:"thing_note,omitempty"`
 	ThingCode    string `json:"thing_code,omitempty"`
-	Location     string `json:"location,omitempty"`
+	LocationNote string `json:"location_note,omitempty"`
 	LocationCode string `json:"location_code,omitempty"`
 	// Category is an optional ticket_categories key. An unknown or inactive
 	// key is ignored (the ticket is still created, unclassified) — same
@@ -220,7 +220,7 @@ func (c *Consumer) Project(subject string, data []byte) Outcome {
 	// resolvers are independent and side-effect-free: a resolved thing does not
 	// backfill the ticket's location, even though it has one. Inference belongs
 	// in the UI, not in the projection.
-	thingNote := strings.TrimSpace(payload.Thing)
+	thingNote := strings.TrimSpace(payload.ThingNote)
 	if code := strings.TrimSpace(payload.ThingCode); code != "" {
 		if thingID, ok := resolveThing(c.app, customer.Id, code); ok {
 			rec.Set("thing", thingID)
@@ -234,7 +234,7 @@ func (c *Consumer) Project(subject string, data []byte) Outcome {
 	}
 	rec.Set("thing_note", thingNote)
 
-	locNote := strings.TrimSpace(payload.Location)
+	locNote := strings.TrimSpace(payload.LocationNote)
 	if code := strings.TrimSpace(payload.LocationCode); code != "" {
 		if locID, ok := resolveLocation(c.app, customer.Id, code); ok {
 			rec.Set("location", locID)

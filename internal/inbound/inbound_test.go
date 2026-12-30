@@ -60,7 +60,7 @@ func TestCreateTicketClassification(t *testing.T) {
 
 	// Known key + free-text thing/location all land on the ticket.
 	rec, _, err := CreateTicket(app, customer, Payload{
-		Title: "printer down", Category: "voip", Thing: "printer-3f", Location: "copy room",
+		Title: "printer down", Category: "voip", ThingNote: "printer-3f", LocationNote: "copy room",
 	})
 	if err != nil {
 		t.Fatalf("CreateTicket: %v", err)

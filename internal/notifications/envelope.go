@@ -14,7 +14,7 @@ const (
 	// EnvelopeSchema names the contract so consumers can route/validate.
 	EnvelopeSchema = "helpdesk.event"
 	// EnvelopeVersion is bumped on any breaking change to the wire shape.
-	EnvelopeVersion = 2
+	EnvelopeVersion = 3
 )
 
 // EventEnvelope is the top-level published document. Optional blocks are
@@ -82,7 +82,7 @@ type VisitWire struct {
 	OldScheduledAt string `json:"old_scheduled_at,omitempty"`
 	CompletedAt    string `json:"completed_at,omitempty"`
 	AssigneeName   string `json:"assignee_name,omitempty"`
-	Location       string `json:"location,omitempty"`
+	LocationNote   string `json:"location_note,omitempty"`
 	Notes          string `json:"notes,omitempty"`
 }
 
@@ -129,7 +129,7 @@ func (c TicketContext) toEnvelope(eventType, ts string) EventEnvelope {
 			OldScheduledAt: c.Visit.OldScheduledAt,
 			CompletedAt:    c.Visit.CompletedAt,
 			AssigneeName:   c.Visit.AssigneeName,
-			Location:       c.Visit.Location,
+			LocationNote:   c.Visit.Location,
 			Notes:          c.Visit.Notes,
 		}
 	}
