@@ -37,6 +37,8 @@ itself, and what `seed-demo` creates.
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-30
+
 People and things now have the same field names in every Stone Age application
 ([ADR 0013](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0013-user-codes-and-field-names.md)).
 In the helpdesk that renames three fields in messages. No data changes, and
